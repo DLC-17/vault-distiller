@@ -6,9 +6,40 @@
 [![Ollama: Local & Offline](https://img.shields.io/badge/Ollama-100%25%20Offline-black.svg)](https://ollama.com)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20DLC--17-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/dlc17)
 
-**Vault Distiller** is a 100% offline, private AI research assistant and knowledge organizer for [Obsidian](https://obsidian.md), powered by your local [Ollama](https://ollama.com) instance.
+**Vault Distiller** is a local-first AI research assistant and knowledge organizer for [Obsidian](https://obsidian.md), powered by your local [Ollama](https://ollama.com) instance.
 
-Designed to run smoothly on standard consumer hardware and CPU environments, Vault Distiller transforms your notes into an interconnected, queryable second brain without a single byte leaving your computer.
+## The Problem
+
+An Obsidian vault can collect notes faster than you can organize them. Useful ideas become buried in long documents, related notes stay disconnected, and extracting summaries, tasks, and consistent tags becomes repetitive manual work. Cloud-based AI tools also require sending note content to an external service.
+
+**Vault Distiller brings that work into Obsidian:** chat with your notes, distill summaries and tasks, suggest links to existing notes, and organize your vault using a locally running language model. Core note processing works offline with Ollama installed and a model downloaded; optional web and paper retrieval requires network access and is controlled by a domain whitelist.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    subgraph Local["Your computer — Obsidian and local Ollama"]
+        User["You"] --> UI["Obsidian plugin UI<br/>Chat Studio, commands, and review dialogs"]
+        Vault[("Obsidian vault<br/>Markdown notes and metadata")]
+        Vault --> Context["Vault context<br/>Active note, relevant notes, titles, tags, and folders"]
+        UI --> Context
+        Context --> AI["Ollama client<br/>Prompts and response parsing"]
+        AI -->|"HTTP /api/chat"| Ollama["Local Ollama server<br/>Downloaded language model"]
+        Ollama -->|"Generated response"| AI
+        AI -->|"Markdown replies"| UI
+        AI -->|"Structured distillation"| Mutator["Note updates<br/>Summaries, tasks, tags, and verified links"]
+        Mutator -->|"Obsidian APIs"| Vault
+        UI -->|"Insert, append, or save reply"| Vault
+        UI --> Conflicts["Sync conflict scanner and merger"]
+        Vault --> Conflicts
+        Conflicts -->|"Merge notes; trash conflict copies"| Vault
+        UI -->|"Optional web requests"| Web["Web fetcher<br/>Domain whitelist checks"]
+        Web -->|"Retrieved source text"| AI
+    end
+    Web <-->|"HTTP — when web features are enabled"| Sources["External sources<br/>Articles, arXiv, and documentation"]
+```
+
+**Data flow:** the plugin gathers note context through Obsidian's APIs, sends prompts to your configured Ollama server, and displays replies or applies note updates. With Ollama running locally, AI inference stays on your computer. Web retrieval is a separate, optional path that contacts allowed external sources; disable **Enable Web Features** for offline-only use.
 
 ---
 
